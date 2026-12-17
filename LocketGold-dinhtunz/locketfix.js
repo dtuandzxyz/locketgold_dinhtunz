@@ -476,4 +476,14 @@ Object.assign(obj.entries, {
     ])
 });
 
-$done({ body: JSON.stringify(obj) });
+const rawStatus = ($response && ($response.status || $response.statusCode)) || 200;
+const status = (rawStatus === 304 || rawStatus >= 400) ? 200 : rawStatus;
+const respHeaders = Object.assign({}, ($response && $response.headers) || {});
+for (const k of Object.keys(respHeaders)) {
+    if (["content-encoding", "content-length", "transfer-encoding", "etag"].includes(k.toLowerCase())) {
+        delete respHeaders[k];
+    }
+}
+respHeaders["content-type"] = "application/json; charset=utf-8";
+
+$done({ status, headers: respHeaders, body: JSON.stringify(obj) });

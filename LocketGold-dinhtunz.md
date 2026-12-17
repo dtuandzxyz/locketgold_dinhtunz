@@ -21,7 +21,7 @@
 
 ## 🛡️ Tính năng Tự Chủ (Offline 100%)
 - Mặc định toàn bộ module hoạt động **trực tiếp trên thiết bị của bạn**, không gửi UID / username tới bất kỳ máy chủ bên thứ ba nào (`mhiep20077`).
-- Bạn có thể tùy chỉnh danh sách bạn bè VIP muốn cấp huy hiệu vàng trong biến `BASE_VIP_USERS` tại file `js/locket_filter_resp.js`.
+- Bạn có thể tùy chỉnh danh sách bạn bè VIP muốn cấp huy hiệu vàng trong biến `BASE_VIP_USERS` tại file `LocketGold-dinhtunz/locket_filter_resp.js`.
 - Nếu muốn tự tạo mạng lưới VIP riêng cho bạn bè qua Cloudflare Worker của chính bạn, xem thư mục `worker/`.
 
 ---
@@ -35,9 +35,8 @@
 4. Dán đường dẫn cấu hình:
 
 ```text
-https://raw.githubusercontent.com/dtuandzxyz/LocketGold-DinhTuan/main/LocketGold-DinhTuan.conf
+https://raw.githubusercontent.com/dtuandzxyz/locketgold_dinhtunz/main/LocketGold-dinhtunz.conf
 ```
-*(Lưu ý: Nếu bạn lưu trên repo `Locket-Filter-Module`, hãy dùng link: `https://raw.githubusercontent.com/dtuandzxyz/Locket-Filter-Module/main/LocketGold-DinhTuan.conf`)*
 
 ---
 
@@ -61,19 +60,16 @@ https://raw.githubusercontent.com/dtuandzxyz/LocketGold-DinhTuan/main/LocketGold
 ## 🗂️ Cấu trúc thư mục
 
 ```text
-LocketGold-DinhTuan/
-├── LocketGold-DinhTuan.conf      ← File cấu hình chính (import vào Shadowrocket)
-├── js/
+locketgold_dinhtunz/
+├── LocketGold-dinhtunz.conf      ← File cấu hình chính (import vào Shadowrocket)
+├── LocketGold-dinhtunz/
 │   ├── deleteHeader_Firebase.js  ← Xóa cache headers Firebase
 │   ├── deleteHeader_RC.js        ← Xóa cache headers RevenueCat
 │   ├── revenuecat.js             ← Giả lập gói subscription Locket Gold
 │   ├── locketfix.js              ← Mở khóa tính năng Gold qua Firebase Remote Config
 │   ├── locket_change_profile.js  ← Huy hiệu Profile Gold & đồng bộ VIP cục bộ
 │   └── locket_filter_resp.js     ← Mở khóa response API & gỡ mờ ảnh (Unblur)
-├── worker/
-│   └── worker.js                 ← Mã nguồn Cloudflare Worker tự chủ (tùy chọn)
-├── .gitattributes
-└── README.md
+└── LocketGold-dinhtunz.md
 ```
 
 ---

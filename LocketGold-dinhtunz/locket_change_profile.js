@@ -5,7 +5,17 @@
     const reqUrl = req.url || "";
 
     if (reqUrl.includes("changeProfileInfo")) {
-        const payload = { badge: "locket_gold", badge_tier: "gold", is_gold: true, success: true };
+        const payload = {
+            badge: "locket_gold",
+            badge_tier: "gold",
+            show_badge: true,
+            is_gold: true,
+            has_gold: true,
+            gold: true,
+            tier: "gold",
+            subscription_status: "active",
+            success: true
+        };
         return $done({
             response: {
                 status: 200,

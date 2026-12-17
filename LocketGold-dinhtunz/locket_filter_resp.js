@@ -2,7 +2,8 @@
 (() => {
     if (typeof $response === "undefined") return $done({});
 
-    const WORKER_HOST = "https://locketgold.iamdinhtuan-info.workers.dev";
+    // Để trống để chạy 100% offline/tự chủ (điền URL worker riêng nếu tự host)
+    const WORKER_HOST = "";
     const VIP_STORE_KEY = "LOCKET_VIP_COMMUNITY";
     const SELF_UID_KEY = "LOCKET_SELF_UID";
     const SELF_USERNAME_KEY = "LOCKET_SELF_USERNAME";
@@ -58,9 +59,8 @@
         return false;
     }
 
-    function extractSelfUid(headers) {
-        const auth = headers.authorization || headers.Authorization || headers.AUTHORIZATION || "";
-        const parts = typeof auth === "string" ? auth.replace(/^Bearer\s+/i, "").trim().split(".") : [];
+    function decodeJwtPayload(token) {
+        const parts = typeof token === "string" ? token.replace(/^Bearer\s+/i, "").trim().split(".") : [];
         if (parts.length < 2) return null;
         try {
             let b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
@@ -86,16 +86,38 @@
         }
     }
 
+    function extractSelfUid(reqObj, isSelfEndpoint) {
+        const headers = reqObj.headers || {};
+        for (const k of Object.keys(headers)) {
+            if (["authorization", "x-firebase-auth", "x-auth-token"].includes(k.toLowerCase())) {
+                const uid = decodeJwtPayload(headers[k]);
+                if (uid) return uid;
+            }
+        }
+        if (isSelfEndpoint && typeof reqObj.body === "string" && reqObj.body) {
+            try {
+                const rb = JSON.parse(reqObj.body);
+                const d = (rb && (rb.data || rb)) || {};
+                const uid = d.user_uid || d.uid || d.user_id || null;
+                if (uid) return String(uid);
+            } catch (e) {}
+        }
+        return null;
+    }
+
     const req = (typeof $request !== "undefined" && $request) || {};
     const reqUrl = req.url || "";
     if (reqUrl.includes("generateFilteredImage")) return $done({});
 
     const reqHeaders = req.headers || {};
+    const isFriendsOrFeed = /getFriends|getUsers|fetchFriends|getRecipients|recipients|moments|fetchMoments|getMoments|contacts|friendships|friend_list|getFeed|fetchFeed|getFollowers|getFollowing|getPeople|searchUsers|suggestedFriends|friend_requests|pendingFriends/i.test(reqUrl);
+    const isSelfAccountEndpoint = !isFriendsOrFeed && /getAccountInfo|accountInfo|getSelf|getSubscription|checkSubscription|getEntitlements|changeProfileInfo|updateProfile|syncUser/i.test(reqUrl);
+
     const customArg = (typeof $argument === "string" ? $argument : "").trim().toLowerCase();
     const unlockAllFriends = customArg.includes("all_friends=true") || customArg.includes("gold_all=true");
 
     const vipSet = new Set(BASE_VIP_USERS.map(u => String(u).toLowerCase().trim()));
-    const jwtSelfUid = extractSelfUid(reqHeaders);
+    const jwtSelfUid = extractSelfUid(req, isSelfAccountEndpoint);
     let myUid = storeRead(SELF_UID_KEY);
     if (jwtSelfUid) {
         myUid = jwtSelfUid;
@@ -124,10 +146,15 @@
         userNode.filter_access = true;
 
         const actual = (userNode.user && typeof userNode.user === "object") ? userNode.user : userNode;
-        const uid = String(actual.uid || actual.user_id || actual.id || userNode.uid || userNode.user_id || userNode.id || myUid || "").toLowerCase().trim();
+        const rawUid = String(actual.uid || actual.user_id || actual.id || userNode.uid || userNode.user_id || userNode.id || myUid || "").trim();
+        const uid = rawUid.toLowerCase();
         const username = String(actual.username || userNode.username || "").toLowerCase().trim();
 
-        if (uid) { storeWrite(SELF_UID_KEY, uid); vipSet.add(uid); }
+        if (rawUid) {
+            myUid = myUid || rawUid;
+            storeWrite(SELF_UID_KEY, rawUid);
+            vipSet.add(uid);
+        }
         if (username) { storeWrite(SELF_USERNAME_KEY, username); vipSet.add(username); }
 
         if (selfSynced || typeof $httpClient === "undefined") return;
@@ -163,10 +190,12 @@
 
         const actual = (node.user && typeof node.user === "object") ? node.user : node;
         const nodeUid = String(actual.uid || actual.user_id || actual.id || node.uid || node.user_id || node.id || "").toLowerCase().trim();
+        const hasIdentity = Boolean(nodeUid || actual.username || node.username);
         const isSelf = Boolean(
             (myUid && nodeUid && nodeUid === myUid.toLowerCase()) ||
             (typeof node.email === "string" && node.email.includes("@")) ||
-            node.push_token || node.fcm_token
+            node.push_token || node.fcm_token ||
+            (isSelfAccountEndpoint && hasIdentity)
         );
 
         if (isSelf) {
@@ -202,11 +231,11 @@
     if (typeof body === "string" && body) {
         try {
             const obj = JSON.parse(body);
-            const isFriendsOrFeed = /getFriends|getUsers|fetchFriends|getRecipients|recipients|moments|fetchMoments|getMoments|contacts|friendships|friend_list|getFeed|fetchFeed|getFollowers|getFollowing|getPeople|searchUsers|suggestedFriends|friend_requests|pendingFriends/i.test(reqUrl);
             if (!isFriendsOrFeed && obj && typeof obj === "object") {
                 for (const k of ["data", "result", "user"]) {
                     const sub = obj[k];
-                    if (sub && typeof sub === "object" && !Array.isArray(sub) && (sub.email || (myUid && sub.uid && String(sub.uid).toLowerCase() === myUid.toLowerCase()))) {
+                    if (sub && typeof sub === "object" && !Array.isArray(sub) &&
+                        (sub.email || isSelfAccountEndpoint || (myUid && sub.uid && String(sub.uid).toLowerCase() === myUid.toLowerCase()))) {
                         applyGoldBadge(obj);
                         break;
                     }
@@ -234,7 +263,7 @@
 
     const respHeaders = Object.assign({}, ($response && $response.headers) || {});
     for (const k of Object.keys(respHeaders)) {
-        if (["content-encoding", "content-length", "transfer-encoding"].includes(k.toLowerCase())) {
+        if (["content-encoding", "content-length", "transfer-encoding", "etag"].includes(k.toLowerCase())) {
             delete respHeaders[k];
         }
     }
