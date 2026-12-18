@@ -6,7 +6,7 @@
     if (!obj || typeof obj !== "object") obj = {};
 
     const productId = "locket_1600_1y";
-    const purchaseDate = "2024-01-01T00:00:00Z";
+    const purchaseDate = "2007-03-29T10:10:14Z";
     const expiresDate = "2099-12-18T01:04:17Z";
 
     obj.Attention = "LocketGold-DinhTuan by dtuandzxyz";
@@ -16,7 +16,7 @@
     obj.subscriber.management_url = obj.subscriber.management_url || "https://apps.apple.com/account/subscriptions";
     obj.subscriber.non_subscriptions = obj.subscriber.non_subscriptions || {};
     obj.subscriber.other_purchases = obj.subscriber.other_purchases || {};
-    obj.subscriber.original_purchase_date = obj.subscriber.original_purchase_date || purchaseDate;
+    obj.subscriber.original_purchase_date = purchaseDate;
     obj.subscriber.subscriptions = obj.subscriber.subscriptions || {};
     obj.subscriber.entitlements = obj.subscriber.entitlements || {};
 
